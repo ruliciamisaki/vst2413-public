@@ -102,6 +102,7 @@ Engine::Engine()
 	for (int i = 0; i < kNumUser; i++) user[i] = initialUser(kFirstUser + i);
 	for (int i = kNumRegs; i < kNumParams; i++) tune[i - kNumRegs] = initial(i);
 	opll = OPLL_new(kClock, gRate);
+	fade = float(std::exp(-1000.0 / gRate));
 	writePatch();
 }
 Engine::~Engine() { OPLL_delete(opll); }
@@ -111,6 +112,7 @@ void Engine::setSampleRate(double r)
 	std::lock_guard<std::recursive_mutex> l(mtx);
 	gRate = unsigned(std::lround(r));
 	OPLL_set_rate(opll, gRate);
+	fade = float(std::exp(-1000.0 / r));	// 時定数 1ms
 }
 
 // ---------------------------------------------------------------- チップへの書き込み
@@ -173,6 +175,7 @@ void Engine::noteOn(int note, float velocity)
 		if (!ch[k].on) { c = k; break; }
 	}
 	if (ch[c].on) writePitch(c, false);
+	cut = mono;
 	last = c;
 	ch[c].on = true;
 	ch[c].note = note;
@@ -198,7 +201,14 @@ void Engine::process(const std::vector<MidiEvent> &events, float *out, int frame
 {
 	std::lock_guard<std::recursive_mutex> l(mtx);
 	int pos = 0;
-	auto render = [&](int to) { for (; pos < to; pos++) if (out) out[pos] = (4.0f / 32767) * OPLL_calc(opll); };
+	auto render = [&](int to) { 
+		for (; out && pos < to; pos++) {
+			const float x = (4.0f / 32767) * OPLL_calc(opll);
+			if (cut) { residue = level - x; cut = false; }
+			out[pos] = level = x + residue;
+			residue = std::fabs(residue) < 1e-6f ? 0 : residue * fade;
+		}
+	};
 	for (const MidiEvent &e : events) {
 		render(std::max(0, std::min(frames, e.offset)));
 		switch (e.kind) {
