@@ -175,7 +175,8 @@ void Engine::noteOn(int note, float velocity)
 		if (!ch[k].on) { c = k; break; }
 	}
 	if (ch[c].on) writePitch(c, false);
-	cut = mono;
+	// emu2413 はチップの出力を補間するので、段差はチップの2サンプル分までまたがる。その間は直前の値を保つ
+	if (mono) cut = 2 + int(std::ceil(gRate / kChipRate));
 	last = c;
 	ch[c].on = true;
 	ch[c].note = note;
@@ -204,7 +205,7 @@ void Engine::process(const std::vector<MidiEvent> &events, float *out, int frame
 	auto render = [&](int to) { 
 		for (; out && pos < to; pos++) {
 			const float x = (4.0f / 32767) * OPLL_calc(opll);
-			if (cut) { residue = level - x; cut = false; }
+			if (cut) { residue = level - x; cut--; }
 			out[pos] = level = x + residue;
 			residue = std::fabs(residue) < 1e-6f ? 0 : residue * fade;
 		}

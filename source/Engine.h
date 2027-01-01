@@ -111,7 +111,7 @@ private:
 	Channel ch[kChannels];
 	int last = kChannels - 1;
 	// MONO で前の音を止めた瞬間の段差を、短く減衰させてプチノイズを防ぐ
-	bool cut = false;
+	int cut = 0;		// 段差を測り終えるまでの残りサンプル数
 	float level = 0, residue = 0, fade = 0;
 };
 }
