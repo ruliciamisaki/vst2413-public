@@ -8,7 +8,7 @@ YM2413 (OPLL) をエミュレートする、Windows 用の 64-bit VST3 インス
 
 - 内蔵音色（@0 ～ @48 のうち15音色）とユーザー音色（@63 ～ @127）を、1つの画面と音色番号で扱います。
 - MIDI のプログラムチェンジの番号が、そのまま音色番号になります。
-- 最大 9 音。ピッチベンドに対応し、基準音（A4 = 410 ～ 459 Hz）と移調を設定できます。
+- 最大 9 音。1音だけ鳴らす MONO にも切り替えられます。ピッチベンドに対応し、基準音（A4 = 410 ～ 459 Hz）と移調を設定できます。
 
 これは [keijiro/vst2413](https://github.com/keijiro/vst2413) を基にした派生 VST3 ポートです。原版と同一であるとは主張しません。リズム音源や、旧版の VST2413P / R / S は [ym2413_vst3-public](https://github.com/ruliciamisaki/ym2413_vst3-public) にあります。旧版とは別のプラグインなので並べて使えますが、旧版を使った曲は自動では切り替わりません。
 
@@ -30,7 +30,7 @@ A 64-bit VST3 instrument for Windows that emulates the YM2413 (OPLL), the FM chi
 
 - Built-in presets (15 tones within @0–@48) and user patches (@63–@127) share one editor and one set of program numbers.
 - MIDI program change numbers are the program numbers themselves.
-- Nine voices, pitch bend, A4 tuning (410–459 Hz), and transposition.
+- Nine voices, switchable to mono, pitch bend, A4 tuning (410–459 Hz), and transposition.
 
 This is a derived VST3 port of [keijiro/vst2413](https://github.com/keijiro/vst2413). It is not represented as the original work. The rhythm instrument and the older VST2413P / R / S are in [ym2413_vst3-public](https://github.com/ruliciamisaki/ym2413_vst3-public). VST2413 is a separate plug-in and can be installed beside them, but projects using them are not migrated.
 

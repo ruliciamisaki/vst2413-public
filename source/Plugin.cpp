@@ -34,6 +34,7 @@ public:
 		char a[128];
 		UString(const_cast<TChar *>(s), 128).toAscii(a, 128);
 		if (Engine::isSwitch(id) && (a[0] == 'o' || a[0] == 'O')) { v = a[1] == 'n' || a[1] == 'N'; return true; }
+		if (id == kMono && strchr("mMpP", a[0]) && a[0]) { v = a[0] == 'm' || a[0] == 'M'; return true; }
 		char *end = nullptr;
 		double d = strtod(a, &end);
 		if (end == a) return false;
@@ -281,5 +282,5 @@ IPlugView *PLUGIN_API Plugin::createView(FIDString name)
 
 BEGIN_FACTORY_DEF("VST2413 VST3 Port", "https://github.com/ruliciamisaki/vst2413-public", "")
 	DEF_CLASS2(INLINE_UID_FROM_FUID(Opll::kClassId), PClassInfo::kManyInstances, kVstAudioEffectClass,
-		"VST2413", 0, Steinberg::Vst::PlugType::kInstrumentSynth, "2.0.0", kVstVersionString, Opll::Plugin::create)
+		"VST2413", 0, Steinberg::Vst::PlugType::kInstrumentSynth, "2.1.0", kVstVersionString, Opll::Plugin::create)
 END_FACTORY

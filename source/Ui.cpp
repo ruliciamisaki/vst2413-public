@@ -11,7 +11,7 @@ namespace {
 const uint32_t BG = 0x000040, FG = 0xffffff, CY = 0x00ffff, GR = 0x00ff00, YE = 0xffff00, DK = 0, LN = 0x00aaaa,
 	BT = 0x3c3c82, DIM = 0x8080a0, OFF = 0x505078, SEL = 0x2050c0;	// OFF: 内蔵音色の間、触れない部分
 const int CW = 44, SY = 26, SH = 44;	// 欄の幅、欄の上端からスライダーまで、スライダーの長さ
-const int kCommonY = 188, kOpY[2] = {290, 370}, kTuneY = 472;
+const int kCommonY = 188, kOpY[2] = {290, 370}, kTuneY = 472, kModeX = 544;
 const int kRename = -1;
 const wchar_t *const kHead[7] = {L"EG", L"MUL", L"AR", L"DR", L"SL", L"RR", L"KSL"};
 int colX(int i) { return 112 + i * 52; }
@@ -175,6 +175,7 @@ void Ui::mouseDown(int x, int y, int mods, bool right)
 		return;
 	}
 	for (const Check &c : checks) if (in(x, y, c.x, c.y, 100, 18)) { setOnce(c.id, !m.get(c.id)); return; }
+	for (int i = 0; i < 2; i++) if (in(x, y, kModeX, kTuneY + i * 20, 64, 18)) { setOnce(kMono, i); return; }
 	if (in(x, y, 380, 8, 64)) openPopup(Pop::Number);
 	else if (in(x, y, 492, 8, 60)) m.copy();
 	else if (in(x, y, 560, 8, 64)) { if (user() && m.canPaste()) m.paste(); }
@@ -377,7 +378,7 @@ void Ui::draw()
 	button(596, 40, 28, L"", FG);
 	frame(603, 43, 14, 14, CY, FG); rect(606, 43, 8, 5, DK); rect(605, 50, 10, 7, FG);
 	text(256, 74, on ? L"ユーザー音色" : L"内蔵音色", YE);
-	if (!on) text(256, 94, L"PITCH / TRANSPOSE / PITCH WHEEL のみ有効", DIM);
+	if (!on) text(256, 94, L"TUNING / VOICE MODE のみ有効", DIM);
 	text(568, 134, L"VST2413", CY);
 
 	rect(8, 162, 624, 1, LN);
@@ -399,6 +400,11 @@ void Ui::draw()
 	center(colX(0) - 18, 453, CW + 36, L"PITCH (Hz)", CY);
 	center(colX(3) - 32, 453, 128, L"TRANSPOSE (cent)", CY);
 	center(colX(6) - 46, 453, CW + 92, L"PITCH WHEEL RANGE", CY);
+	text(kModeX, 453, L"VOICE MODE", CY);
+	for (int i = 0; i < 2; i++) {
+		frame(kModeX, kTuneY + i * 20 + 3, 11, 11, m.get(kMono) == i ? GR : DK, FG);
+		text(kModeX + 16, kTuneY + i * 20, i ? L"MONO" : L"POLY", FG);
+	}
 
 	for (const Cell &c : cells) drawCell(c);
 	if (popup.kind != Pop::None) drawPopup();
