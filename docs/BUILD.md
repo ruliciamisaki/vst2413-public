@@ -27,7 +27,7 @@ SDK を別の場所へ置く場合:
 生成物は `build\VST3\Release\vst2413.vst3` です。フォルダー単位で扱ってください。配布用の ZIP を作るには:
 
 ```powershell
-.\scripts\package-release.ps1 -Version 2.0.0
+.\scripts\package-release.ps1 -Version 2.1.0
 ```
 
 `source/FontData.cpp` は RetroDotGothicN98 から作った生成物です。作り直す時だけ、Pillow を入れた Python で `tools/make_font.py` を使います。
@@ -59,7 +59,7 @@ To use an SDK in another location:
 The result is `build\VST3\Release\vst2413.vst3`. Treat it as a complete folder. To create a release ZIP:
 
 ```powershell
-.\scripts\package-release.ps1 -Version 2.0.0
+.\scripts\package-release.ps1 -Version 2.1.0
 ```
 
 `source/FontData.cpp` is generated from RetroDotGothicN98. To regenerate it, use `tools/make_font.py` with Python and Pillow.

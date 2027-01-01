@@ -20,6 +20,7 @@ enum ParamId : int {
 	kPitch = kNumRegs,				// CALL PITCH 相当。A4 の周波数(Hz)
 	kTranspose,						// CALL TRANSPOSE 相当。cent
 	kBendRange,						// ピッチベンドの幅。半音
+	kMono,							// 0=POLY(9音) 1=MONO(1音。後から来た音が前の音を止める)
 	kNumParams
 };
 
@@ -94,6 +95,7 @@ private:
 	void writePatch();
 	void writePitch(int ch, bool key);
 	void repitch();
+	void toMono();
 	void noteOn(int note, float velocity);
 	void noteOff(int note);
 	bool setLocked(int id, int value);
@@ -108,5 +110,8 @@ private:
 	User user[kNumUser];
 	Channel ch[kChannels];
 	int last = kChannels - 1;
+	// MONO で前の音を止めた瞬間の段差を、短く減衰させてプチノイズを防ぐ
+	int cut = 0;		// 段差を測り終えるまでの残りサンプル数
+	float level = 0, residue = 0, fade = 0;
 };
 }

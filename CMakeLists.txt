@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(vst2413 VERSION 2.0.0 LANGUAGES C CXX)
+project(vst2413 VERSION 2.1.0 LANGUAGES C CXX)
 
 if (NOT WIN32)
     message(FATAL_ERROR "VST2413 is Windows only: its editor is a native Win32 view.")

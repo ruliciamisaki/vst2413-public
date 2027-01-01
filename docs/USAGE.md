@@ -6,7 +6,7 @@
 
 VST2413 は YM2413（OPLL）を再現するモノラル出力の VST3 インストゥルメントです。Cubase ではインストゥルメントトラックを追加し、VST2413 を選びます。鍵盤、MIDI キーボード、または MIDI パートからノートを送れば発音します。
 
-同時に鳴るのは最大 9 音です。10 音目からは、先に鳴っている音を止めて鳴らします。出力はモノラルなので、ステレオ上の位置や空間処理は Cubase 側のパン、コーラス、ディレイ、リバーブなどで行います。
+同時に鳴るのは最大 9 音です（VOICE MODE が POLY のとき）。10 音目からは、先に鳴っている音を止めて鳴らします。出力はモノラルなので、ステレオ上の位置や空間処理は Cubase 側のパン、コーラス、ディレイ、リバーブなどで行います。
 
 ### 2. YM2413 を理解するための最小知識
 
@@ -32,7 +32,7 @@ YM2413 のユーザー音色はチップ全体で1つだけです。鳴ってい
 
 表にない番号は選べません。MIDI のプログラムチェンジやオートメーションで届いても、今の音色のまま変わりません。プログラムチェンジの番号（0 ～ 127）は、そのまま音色番号になります。
 
-- **内蔵音色**を選んでいる間は、TUNING 以外が灰色になり、触れません。値は、その音色の中身を表示しています。
+- **内蔵音色**を選んでいる間は、TUNING と VOICE MODE 以外が灰色になり、触れません。値は、その音色の中身を表示しています。
 - **ユーザー音色**では、すべての項目を編集できます。各項目の意味は「4. ユーザー音色の項目」を見てください。
 - **COPY / PASTE** で音色を写せます。内蔵音色を COPY し、ユーザー音色へ PASTE すれば、内蔵音色を元に音作りを始められます。
 - YM2413 のユーザー音色はチップ全体で1組だけです。別のユーザー音色へ切り替えると、鳴っているユーザー音色の音も変わります。
@@ -46,6 +46,13 @@ YM2413 のユーザー音色はチップ全体で1つだけです。鳴ってい
 | Pitch Wheel Range | 0 ～ 12 semitone | MIDI ピッチベンドの幅です。 |
 
 YM2413 の音程は 9bit の F-Number で決まるため、実際の音程には数 cent の誤差があります。鳴らせる高さ（ノート番号 0 ～ 114 相当）を Transpose で超えた音は、オクターブ単位で折り返します。
+
+#### VOICE MODE（両方に共通）
+
+- **POLY**: 9音まで重ねて鳴らせます。初期値です。
+- **MONO**: 1音だけ鳴ります。次の音が来ると、前の音は余韻ごと止まります。後の音を離しても、押したままの前の音には戻りません。1トラックで1音ずつ鳴らす、MSX の演奏に近い使い方に向きます。
+
+切り替えはオートメーションもでき、曲やプリセットに保存されます。
 
 #### 画面の操作
 
@@ -129,7 +136,7 @@ MUL のレジスタ値と実際の倍率は、順に `1/2, 1, 2, 3, 4, 5, 6, 7, 
 
 VST2413 is a mono-output VST3 instrument that emulates the YM2413 (OPLL). Create an instrument track in Cubase, select VST2413, and play it from a keyboard, MIDI controller, or MIDI part.
 
-Up to nine notes sound at once; a tenth note takes over a voice that is already sounding. The output is mono, so use Cubase panning, chorus, delay, or reverb for stereo placement and space.
+Up to nine notes sound at once (when VOICE MODE is POLY); a tenth note takes over a voice that is already sounding. The output is mono, so use Cubase panning, chorus, delay, or reverb for stereo placement and space.
 
 ### 2. The minimum YM2413 model
 
@@ -155,7 +162,7 @@ Choose a program number to move between the built-in presets and user patches.
 
 Other numbers cannot be selected; a program change or automation value that names one is ignored. MIDI program change numbers (0–127) are the program numbers themselves.
 
-- While a **preset** is selected, everything except TUNING is greyed out and shows the contents of that preset.
+- While a **preset** is selected, everything except TUNING and VOICE MODE is greyed out and shows the contents of that preset.
 - **User patches** are fully editable. See "4. User patch parameters".
 - **COPY / PASTE** copies a tone. Copy a preset and paste it into a user patch to use it as a starting point.
 - The chip holds one user patch, so switching user patches also changes user-patch notes that are still sounding.
@@ -167,6 +174,8 @@ Other numbers cannot be selected; a program change or automation value that name
 | Pitch Wheel Range | 0–12 semitones | Range of MIDI pitch bend. |
 
 The F-number has 9 bits, so actual pitch can be off by a few cents. Notes transposed beyond the playable range (note 0–114) are folded back by octaves.
+
+**VOICE MODE** applies to presets and user patches alike. **POLY** (default) plays up to nine notes. **MONO** plays one: a new note cuts the previous one including its release tail, and releasing it does not return to an older note that is still held. The mode can be automated and is saved with the project and presets.
 
 Right-click the tone name to rename a user patch. The disk button loads and saves presets and changes the editor size. This is a separate plug-in from the older VST2413P / VST2413S: projects using those are not migrated, and the same settings can sound slightly different because VST2413 uses the chip's standard block assignment.
 

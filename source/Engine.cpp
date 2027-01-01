@@ -33,7 +33,8 @@ const ParamInfo kInfo[kNumParams] = {
 	{n " Tremolo (AM)", 0, 1, 0, ""}, {n " Vibrato (VIB)", 0, 1, 0, ""}, {n " Distortion", 0, 1, 0, ""}
 	OPERATOR("Modulator"), OPERATOR("Carrier"),
 #undef OPERATOR
-	{"Pitch", 410, 459, 440, "Hz"}, {"Transpose", -12799, 12799, 0, "cent"}, {"Pitch Wheel Range", 0, 12, 3, "st"}};
+	{"Pitch", 410, 459, 440, "Hz"}, {"Transpose", -12799, 12799, 0, "cent"}, {"Pitch Wheel Range", 0, 12, 3, "st"},
+	{"Voice Mode", 0, 1, 0, ""}};
 
 std::mutex gClipMutex;
 bool gClipValid = false;
@@ -60,7 +61,11 @@ int Engine::toValue(int id, double n)
 	int v = s > 1000 ? int(std::lround(n * s)) : int(n * (s + 1));
 	return min(id) + std::max(0, std::min(s, v));
 }
-std::string Engine::display(int id, int v) { return isSwitch(id) ? (v ? "ON" : "OFF") : std::to_string(v); }
+std::string Engine::display(int id, int v)
+{
+	if (id == kMono) return v ? "MONO" : "POLY";
+	return isSwitch(id) ? (v ? "ON" : "OFF") : std::to_string(v);
+}
 
 bool Engine::isAvailable(int p) { return isUser(p) || find(p); }
 int Engine::next(int p, int dir)
@@ -97,6 +102,7 @@ Engine::Engine()
 	for (int i = 0; i < kNumUser; i++) user[i] = initialUser(kFirstUser + i);
 	for (int i = kNumRegs; i < kNumParams; i++) tune[i - kNumRegs] = initial(i);
 	opll = OPLL_new(kClock, gRate);
+	fade = float(std::exp(-1000.0 / gRate));
 	writePatch();
 }
 Engine::~Engine() { OPLL_delete(opll); }
@@ -106,6 +112,7 @@ void Engine::setSampleRate(double r)
 	std::lock_guard<std::recursive_mutex> l(mtx);
 	gRate = unsigned(std::lround(r));
 	OPLL_set_rate(opll, gRate);
+	fade = float(std::exp(-1000.0 / r));	// 時定数 1ms
 }
 
 // ---------------------------------------------------------------- チップへの書き込み
@@ -147,15 +154,29 @@ void Engine::writePitch(int c, bool key)
 }
 void Engine::repitch() { for (int i = 0; i < kChannels; i++) writePitch(i, ch[i].on); }
 
+// MONO へ切り替えた時、最も新しい音だけを残す。以後はそのチャンネルだけを使う
+void Engine::toMono()
+{
+	for (int i = 0; i < kChannels; i++) {
+		int c = (last + kChannels - i) % kChannels;
+		if (ch[c].on) { last = c; break; }
+	}
+	for (int i = 0; i < kChannels; i++) if (i != last && ch[i].on) { ch[i].on = false; writePitch(i, false); }
+}
+
 void Engine::noteOn(int note, float velocity)
 {
+	const bool mono = tune[kMono - kNumRegs] != 0;
 	// 空きチャンネルを順に使う。9音すべて発音中なら、最も長く使われていないものを止めて使う
-	int c = (last + 1) % kChannels;
-	for (int i = 0; i < kChannels; i++) {
+	// MONO では同じチャンネルを使い続けるので、前の音は余韻ごと止まる
+	int c = mono ? last : (last + 1) % kChannels;
+	for (int i = 0; i < kChannels && !mono; i++) {
 		int k = (last + 1 + i) % kChannels;
 		if (!ch[k].on) { c = k; break; }
 	}
 	if (ch[c].on) writePitch(c, false);
+	// emu2413 はチップの出力を補間するので、段差はチップの2サンプル分までまたがる。その間は直前の値を保つ
+	if (mono) cut = 2 + int(std::ceil(gRate / kChipRate));
 	last = c;
 	ch[c].on = true;
 	ch[c].note = note;
@@ -181,7 +202,14 @@ void Engine::process(const std::vector<MidiEvent> &events, float *out, int frame
 {
 	std::lock_guard<std::recursive_mutex> l(mtx);
 	int pos = 0;
-	auto render = [&](int to) { for (; pos < to; pos++) if (out) out[pos] = (4.0f / 32767) * OPLL_calc(opll); };
+	auto render = [&](int to) { 
+		for (; out && pos < to; pos++) {
+			const float x = (4.0f / 32767) * OPLL_calc(opll);
+			if (cut) { residue = level - x; cut--; }
+			out[pos] = level = x + residue;
+			residue = std::fabs(residue) < 1e-6f ? 0 : residue * fade;
+		}
+	};
 	for (const MidiEvent &e : events) {
 		render(std::max(0, std::min(frames, e.offset)));
 		switch (e.kind) {
@@ -205,8 +233,9 @@ bool Engine::setLocked(int id, int v)
 	if (id < 0 || id >= kNumParams) return false;
 	v = std::max(min(id), std::min(max(id), v));
 	if (id >= kNumRegs) {
-		tune[id - kNumRegs] = v;
-		repitch();
+		int &t = tune[id - kNumRegs];
+		if (id != kMono) { t = v; repitch(); }
+		else if (t != v) { t = v; if (v) toMono(); }
 		return true;
 	}
 	if (!isUser(prog)) return false;
@@ -259,7 +288,7 @@ bool Engine::paste()
 }
 
 // ---------------------------------------------------------------- 保存と読み込み
-// 見出し(識別子、版、音色番号、画面、音程3つ、予備)に続けて、ユーザー音色を番号順に並べる
+// 見出し(識別子、版、音色番号、画面、音程3つ、発音モード)に続けて、ユーザー音色を番号順に並べる
 std::vector<uint8_t> Engine::state()
 {
 	std::lock_guard<std::recursive_mutex> l(mtx);
@@ -267,8 +296,7 @@ std::vector<uint8_t> Engine::state()
 	put32(v, 1);
 	put32(v, uint32_t(prog));
 	put32(v, uint32_t(scale.load()));
-	for (int t : tune) put32(v, uint32_t(t));
-	put32(v, 0);
+	for (int t : tune) put32(v, uint32_t(t));	// 発音モードは 2.0.0 では予備(0)だった。0 は POLY
 	for (const User &u : user) {
 		v.insert(v.end(), u.patch.v, u.patch.v + kNumRegs);
 		for (size_t i = 0; i < kNameLength; i++) {
@@ -301,6 +329,7 @@ bool Engine::setState(const uint8_t *d, size_t n)
 	}
 	int p = int(get32(d + 8));
 	prog = isAvailable(p) ? p : 0;
+	if (tune[kMono - kNumRegs]) toMono();
 	writePatch();
 	repitch();
 	return true;
