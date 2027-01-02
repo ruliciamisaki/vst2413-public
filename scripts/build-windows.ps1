@@ -2,12 +2,15 @@
 param(
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release',
-    [string]$SdkRoot = (Join-Path $PSScriptRoot '..\third_party\vst3sdk'),
-    [string]$BuildDir = (Join-Path $PSScriptRoot '..\build'),
+    [string]$SdkRoot,
+    [string]$BuildDir,
     [switch]$BootstrapSdk
 )
 
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty in param defaults when started with -File.
+if (-not $SdkRoot) { $SdkRoot = Join-Path $PSScriptRoot '..\third_party\vst3sdk' }
+if (-not $BuildDir) { $BuildDir = Join-Path $PSScriptRoot '..\build' }
 $sdkCommit = '3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96'  # VST3 SDK 3.8.1
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $SdkRoot = [IO.Path]::GetFullPath($SdkRoot)

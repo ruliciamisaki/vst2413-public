@@ -15,6 +15,11 @@ if (NOT EXISTS "${VST3_SDK_ROOT}/CMakeLists.txt")
         "VST 3 SDK was not found at '${VST3_SDK_ROOT}'. See docs/BUILD.md or run scripts/build-windows.ps1 -BootstrapSdk.")
 endif()
 
+# Link the C++ runtime into the plug-ins so that users need no Visual C++ redistributable.
+# The SDK adds its own runtime option to its targets, so switch that as well.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+set(SMTG_USE_STATIC_CRT ON CACHE BOOL "" FORCE)
+
 # Keep SDK examples and VSTGUI out of the product build. The editors do not use VSTGUI.
 set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
