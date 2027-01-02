@@ -22,8 +22,8 @@ const Row kRows[] = {
 	{kDR0, kDR1, 24, L"DECAY RATE(DR)", L"ディケイ"},
 	{kSL0, kSL1, 24, L"SUSTAIN LEVEL(SL)", L"サスティン"},
 	{kRR0, kRR1, 24, L"RELEASE RATE(RR)", L"リリース"},
-	{kKSR0, kKSR1, 24, L"KEY RATE SCALING(KSR)", L"キーレイトスケーリング"},
-	{kKSL0, kKSL1, 24, L"KEY LEVEL SCALING(KSL)", L"キーレベルスケール"},
+	{kKSR0, kKSR1, 0, L"KEY RATE SCALING(KSR)", L"キーレイトスケーリング"},
+	{kKSL0, kKSL1, 0, L"KEY LEVEL SCALING(KSL)", L"キーレベルスケール"},
 	{kAM0, kAM1, 0, L"AMP-MOD(TREMOLO)", L"トレモロ"},
 	{kVIB0, kVIB1, 0, L"VIBRATO", L"ビブラート"},
 	{kDIST0, kDIST1, 0, L"DISTORTION", L"ディストーション"}};
