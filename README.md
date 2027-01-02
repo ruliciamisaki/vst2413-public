@@ -16,6 +16,7 @@ YM2413 (OPLL) をエミュレートする、Windows 用の 64-bit VST3 インス
 - 内蔵音色（@0 ～ @48 のうち15音色）とユーザー音色（@63 ～ @127）を、1つの画面と音色番号で扱います。
 - MIDI のプログラムチェンジの番号が、そのまま音色番号になります。
 - 最大 9 音。1音だけ鳴らす MONO にも切り替えられます。ピッチベンドに対応し、基準音（A4 = 410 ～ 459 Hz）と移調を設定できます。
+- 画面の表示は、日本語と英語を切り替えられます。
 
 ### VST2413R
 
@@ -48,6 +49,7 @@ A set of two 64-bit VST3 instruments for Windows that emulate the YM2413 (OPLL),
 - Built-in presets (15 tones within @0–@48) and user patches (@63–@127) share one editor and one set of program numbers.
 - MIDI program change numbers are the program numbers themselves.
 - Nine voices, switchable to mono, pitch bend, A4 tuning (410–459 Hz), and transposition.
+- The editor can be shown in English or Japanese.
 
 **VST2413R** — rhythm
 
