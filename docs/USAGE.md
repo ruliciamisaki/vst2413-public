@@ -4,9 +4,16 @@
 
 ### 1. 最初に
 
-VST2413 は YM2413（OPLL）を再現するモノラル出力の VST3 インストゥルメントです。Cubase ではインストゥルメントトラックを追加し、VST2413 を選びます。鍵盤、MIDI キーボード、または MIDI パートからノートを送れば発音します。
+YM2413（OPLL）を再現する、モノラル出力の VST3 インストゥルメントが2つ入っています。
 
-同時に鳴るのは最大 9 音です（VOICE MODE が POLY のとき）。10 音目からは、先に鳴っている音を止めて鳴らします。出力はモノラルなので、ステレオ上の位置や空間処理は Cubase 側のパン、コーラス、ディレイ、リバーブなどで行います。
+| プラグイン | 使いどころ |
+| --- | --- |
+| VST2413 | メロディやベースを、内蔵音色とユーザー音色で鳴らしたいとき（2 ～ 6 章） |
+| VST2413R | YM2413 のドラム音を鳴らしたいとき（7 章） |
+
+Cubase ではインストゥルメントトラックを追加し、どちらかを選びます。両方を使う曲では、トラックを2つ作ってください。鍵盤、MIDI キーボード、または MIDI パートからノートを送れば発音します。
+
+VST2413 で同時に鳴るのは最大 9 音です（VOICE MODE が POLY のとき）。10 音目からは、先に鳴っている音を止めて鳴らします。出力はモノラルなので、ステレオ上の位置や空間処理は Cubase 側のパン、コーラス、ディレイ、リバーブなどで行います。
 
 ### 2. YM2413 を理解するための最小知識
 
@@ -121,7 +128,36 @@ MUL のレジスタ値と実際の倍率は、順に `1/2, 1, 2, 3, 4, 5, 6, 7, 
 
 ユーザー音色の項目を動かすと、その時点で鳴っているユーザー音色の全ボイスが同じ変更を受けます。独立した音色が同時に要るときは、インスタンスを分けてください。
 
-### 7. 参考資料について
+### 7. VST2413R — リズム音源
+
+![VST2413R の画面](assets/screen-r.png)
+
+VST2413R には音色パラメータがありません。次の MIDI ノートを送って演奏します。画面の `VOICE MODE` で `POLY` / `MONO` を切り替えます。`POLY`（初期値）では音が重なります。`MONO` では新しい音が鳴っている音を余韻ごと止め、常に 1 音だけが鳴ります。
+
+| MIDI note | GM 名の目安 | YM2413 の音 |
+| ---: | --- | --- |
+| 36 | Bass Drum 1 | KICK |
+| 38 | Acoustic Snare | SNARE |
+| 42 / 44 | Closed / Pedal Hi-Hat | HAT |
+| 43 (G1) | High Floor Tom | TOM |
+| 45 (A1) | Low Tom | TOM |
+| 47 (B1) | Low-Mid Tom | TOM（標準の高さ） |
+| 48 (C2) | High Mid Tom | TOM |
+| 50 (D2) | High Tom | TOM |
+| 49 / 51 | Crash / Ride Cymbal | CYMBAL |
+
+同じ欄に複数ノートがあるものは、YM2413 上では同じドラム音を鳴らします。音程差があるのはタムだけです。高さは `TOM MODE` で選びます。画面のパッドをクリックしても音が鳴ります。TOM は下段の番号を別々に鳴らせます。画面右上の `1x` / `2x` で大きさを変えられます。ベロシティは各ドラムの音量に反映されます。Cubase の Drum Editor か、上記ノートへ割り当てたパッドを使うと扱いやすくなります。
+
+| TOM MODE | 43 | 45 | 47 | 48 | 50 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `5 TOMS`（初期値） | 159 Hz | 187 Hz | 212 Hz | 240 Hz | 283 Hz |
+| `3 TOMS` | 159 Hz | 159 Hz | 212 Hz | 212 Hz | 283 Hz |
+
+`TOM MODE` と `VOICE MODE` はオートメーションでき、曲やプリセットに保存されます。
+
+旧版（1.0.0）の VST2413R で作った曲は、そのまま開けます。ただし旧版ではタムがどれも 47 の高さで鳴っていたため、43 と 50 のタムは高さが変わります。45 と 48 は、旧版では鳴らなかった番号です。
+
+### 8. 参考資料について
 
 本ガイドの説明文と表は、このプラグインの実装および YM2413 の動作を基に独自に記述しています。外部資料の文章・図・表は転載していません。
 
@@ -134,9 +170,16 @@ MUL のレジスタ値と実際の倍率は、順に `1/2, 1, 2, 3, 4, 5, 6, 7, 
 
 ### 1. Getting started
 
-VST2413 is a mono-output VST3 instrument that emulates the YM2413 (OPLL). Create an instrument track in Cubase, select VST2413, and play it from a keyboard, MIDI controller, or MIDI part.
+The package contains two mono-output VST3 instruments that emulate the YM2413 (OPLL).
 
-Up to nine notes sound at once (when VOICE MODE is POLY); a tenth note takes over a voice that is already sounding. The output is mono, so use Cubase panning, chorus, delay, or reverb for stereo placement and space.
+| Plug-in | Use it to |
+| --- | --- |
+| VST2413 | Play melodies and basses with presets and user patches (sections 2–6) |
+| VST2413R | Play the YM2413 drums (section 7) |
+
+Create an instrument track in Cubase, select one of them, and play it from a keyboard, MIDI controller, or MIDI part.
+
+In VST2413, up to nine notes sound at once (when VOICE MODE is POLY); a tenth note takes over a voice that is already sounding. The output is mono, so use Cubase panning, chorus, delay, or reverb for stereo placement and space.
 
 ### 2. The minimum YM2413 model
 
@@ -237,7 +280,34 @@ Parameters are available to Cubase automation. Select a parameter on a track aut
 
 Automating user-patch parameters changes every user-patch voice that is sounding. Use separate plug-in instances when you need independent patches at the same time.
 
-### 7. References
+### 7. VST2413R — rhythm instrument
+
+VST2413R has no sound parameters. Trigger it with the MIDI notes below. `VOICE MODE` selects `POLY` or `MONO`. In `POLY` (the default), hits ring together. In `MONO`, each hit stops the one still ringing, so only one drum sounds at a time.
+
+| MIDI note | Approximate GM name | YM2413 sound |
+| ---: | --- | --- |
+| 36 | Bass Drum 1 | KICK |
+| 38 | Acoustic Snare | SNARE |
+| 42 / 44 | Closed / Pedal Hi-Hat | HAT |
+| 43 (G1) | High Floor Tom | TOM |
+| 45 (A1) | Low Tom | TOM |
+| 47 (B1) | Low-Mid Tom | TOM (standard pitch) |
+| 48 (C2) | High Mid Tom | TOM |
+| 50 (D2) | High Tom | TOM |
+| 49 / 51 | Crash / Ride Cymbal | CYMBAL |
+
+Multiple notes in one row trigger the same YM2413 drum. Only the toms differ in pitch, as set by `TOM MODE`. Clicking a pad also plays it, with a separate key for each tom note, and `1x` / `2x` at the top right sets the editor size. Velocity controls the corresponding drum level. Cubase Drum Editor or pads assigned to the listed notes are the easiest way to play it.
+
+| TOM MODE | 43 | 45 | 47 | 48 | 50 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `5 TOMS` (default) | 159 Hz | 187 Hz | 212 Hz | 240 Hz | 283 Hz |
+| `3 TOMS` | 159 Hz | 159 Hz | 212 Hz | 212 Hz | 283 Hz |
+
+`TOM MODE` and `VOICE MODE` can be automated and are saved with the project and presets.
+
+Projects made with the older VST2413R (1.0.0) still open. Every tom used to sound at the pitch of note 47, so toms on 43 and 50 now differ in pitch. Notes 45 and 48 were silent in the older version.
+
+### 8. References
 
 The explanations and tables in this guide were independently written from the plug-in implementation and YM2413 behavior. No third-party prose, diagram, or table is reproduced.
 

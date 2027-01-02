@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = '2.1.0',
+    [string]$Version, # defaults to the project version in CMakeLists.txt
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release',
     [string]$BuildDir = (Join-Path $PSScriptRoot '..\build'),
@@ -11,6 +11,11 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $BuildDir = [IO.Path]::GetFullPath($BuildDir)
 $OutputDir = [IO.Path]::GetFullPath($OutputDir)
+if (-not $Version) {
+    $cmakeLists = Get-Content -Raw (Join-Path $projectRoot 'CMakeLists.txt')
+    if ($cmakeLists -notmatch 'project\(vst2413 VERSION (\S+)') { throw 'Project version not found in CMakeLists.txt' }
+    $Version = $Matches[1]
+}
 $packageName = "VST2413-$Version-windows-x86_64"
 $stage = Join-Path $OutputDir $packageName
 $zip = Join-Path $OutputDir "$packageName.zip"
@@ -18,7 +23,7 @@ $zip = Join-Path $OutputDir "$packageName.zip"
 if (Test-Path $stage) { throw "Staging directory already exists: $stage" }
 if (Test-Path $zip) { throw "Package already exists: $zip" }
 
-$bundles = @('vst2413') | ForEach-Object {
+$bundles = @('vst2413', 'vst2413r') | ForEach-Object {
     Join-Path $BuildDir "VST3\\$Configuration\\$_.vst3"
 }
 foreach ($bundle in $bundles) {

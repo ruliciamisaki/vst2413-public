@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $BuildDir = [IO.Path]::GetFullPath($BuildDir)
 $Destination = [IO.Path]::GetFullPath($Destination)
-$names = @('vst2413')
+$names = @('vst2413', 'vst2413r')
 
 foreach ($name in $names) {
     $bundle = Join-Path $BuildDir "VST3\\$Configuration\\$name.vst3"

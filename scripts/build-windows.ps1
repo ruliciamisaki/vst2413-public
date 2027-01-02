@@ -20,7 +20,7 @@ function Invoke-Native([string]$Command, [string[]]$Arguments) {
 }
 
 if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
-    throw 'CMake 3.25 or newer is required. Install it, then run this script from a VS 2022 Developer PowerShell.'
+    throw 'CMake 3.25 or newer is required. Install it, then run this script from a Developer PowerShell for Visual Studio.'
 }
 
 if (-not (Test-Path (Join-Path $SdkRoot 'CMakeLists.txt'))) {
@@ -36,7 +36,8 @@ if (-not (Test-Path (Join-Path $SdkRoot 'CMakeLists.txt'))) {
     Invoke-Native git @('-C', $SdkRoot, 'submodule', 'update', '--init', 'base', 'cmake', 'pluginterfaces', 'public.sdk')
 }
 
-Invoke-Native cmake @('-S', $projectRoot, '-B', $BuildDir, '-G', 'Visual Studio 17 2022', '-A', 'x64', "-DVST3_SDK_ROOT=$SdkRoot")
-Invoke-Native cmake @('--build', $BuildDir, '--config', $Configuration, '--target', 'vst2413')
+# Without -G, CMake uses the newest Visual Studio it knows. VS 2026 needs CMake 4.2 or newer.
+Invoke-Native cmake @('-S', $projectRoot, '-B', $BuildDir, '-A', 'x64', "-DVST3_SDK_ROOT=$SdkRoot")
+Invoke-Native cmake @('--build', $BuildDir, '--config', $Configuration, '--target', 'vst2413', 'vst2413r')
 
-Write-Host "Built bundle: $(Join-Path $BuildDir "VST3\$Configuration\vst2413.vst3")"
+Write-Host "Built bundles: $(Join-Path $BuildDir "VST3\$Configuration")"
