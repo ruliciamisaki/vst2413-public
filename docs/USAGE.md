@@ -64,9 +64,9 @@ YM2413 の音程は 9bit の F-Number で決まるため、実際の音程には
 #### 画面の操作
 
 - 数値欄: 押して数字を入れ、Enter で確定、Esc で取り消し、Tab で次の欄へ移ります。
-- スライダー: ドラッグ、ホイール（1ずつ）、Shift + クリック（1ずつ）。
+- スライダー: ドラッグ、ホイール（1ずつ）、Shift + クリック（1ずつ）。左が最小、右が最大です。
 - 音色名の変更: ユーザー音色の名前欄を右クリックするか、一覧の最後の「音色名を変更...」を選びます。14文字までです。
-- 保存ボタン: プリセット（.vstpreset、全ユーザー音色を含む）の読み込みと保存、画面の大きさ（1x / 2x）の変更ができます。
+- 保存ボタン: プリセット（.vstpreset、全ユーザー音色を含む）の読み込みと保存、画面の大きさ（1x / 2x）と、表示言語（EN / JA）の変更ができます。言語は曲ではなく Windows のユーザーごとに覚え（レジストリの `HKEY_CURRENT_USER\Software\VST2413`）、選ぶまでは Windows の表示言語に従います。
 
 旧版の VST2413P / VST2413S とは別のプラグインです。旧版を使った曲は、自動では切り替わりません。また、ブロックの決め方を YM2413 の標準に合わせたため、同じ設定でも旧版とは響きが少し違うことがあります。
 
@@ -74,14 +74,14 @@ YM2413 の音程は 9bit の F-Number で決まるため、実際の音程には
 
 画面の数値は 0.0 ～ 1.0 の正規化値ではなく、原則として YM2413 のレジスタ値で表示されます。数値欄へ直接入力することもできます。
 
-#### 共通パッチパラメータ
+#### MODULATOR だけの項目
 
 | パラメータ | 範囲 | 効果 |
 | --- | ---: | --- |
 | Total Level (TL) | 0 ～ 63 | MODULATOR のレベル。`0` で変調が最も強く、`63` で最も弱くなります。小さいほど明るく複雑、大きいほど丸く正弦波に近い音になります。 |
 | Feedback (FB) | 0 ～ 7 | MODULATOR の自己フィードバック。大きくすると倍音やざらつきが増えます。 |
 
-TL は画面上では共通欄にありますが、レジスタ上は MODULATOR の Total Level です。プラグイン全体の出力ボリュームではありません。
+TL と FB は MODULATOR だけにある項目です。TL はプラグイン全体の出力ボリュームではありません。
 
 #### MODULATOR / CARRIER 共通パラメータ
 
@@ -93,7 +93,7 @@ TL は画面上では共通欄にありますが、レジスタ上は MODULATOR 
 | Decay (DR) | 0 ～ 15 | アタック後に SL まで下がる速度。大きいほど速く減衰します。 |
 | Sustain Level (SL) | 0 ～ 15 | ディケイ後の減衰量。`0` が最も大きな音量、`15` が最も小さな音量です。 |
 | Release (RR) | 0 ～ 15 | ノートオフ後の減衰速度。大きいほど速く消えます。 |
-| Key Rate Scaling (KSR) | OFF / ON | ON にすると音域によってエンベロープ速度が変化します。高音側を速くしたいときに使います。 |
+| Key Rate Scaling (KSR) | 0 / 1 | `1` にすると音域によってエンベロープ速度が変化します。高音側を速くしたいときに使います。 |
 | Key Level Scaling (KSL) | 0 ～ 3 | 高音域ほどレベルを減衰させます。大きいほど効果が強くなります。 |
 | Tremolo (AM) | OFF / ON | チップ内蔵 LFO による音量の揺れを有効にします。 |
 | Vibrato (VIB) | OFF / ON | チップ内蔵 LFO による音程の揺れを有効にします。 |
@@ -107,10 +107,10 @@ MUL のレジスタ値と実際の倍率は、順に `1/2, 1, 2, 3, 4, 5, 6, 7, 
 
 | 区分 | 設定 |
 | --- | --- |
-| COMMON | TL `32`、FB `2` |
+| MODULATOR のみ | TL `32`、FB `2` |
 | MODULATOR | EG `1`、MUL `1`、AR `15`、DR `4`、SL `8`、RR `5` |
 | CARRIER | EG `1`、MUL `1`、AR `15`、DR `4`、SL `4`、RR `5` |
-| DETAIL | KSR OFF、KSL `0`、AM OFF、VIB OFF、DISTORTION OFF |
+| DETAIL | KSR `0`、KSL `0`、トレモロ・ビブラート・ディストーション OFF |
 
 そこから次の順で触ると変化を理解しやすくなります。
 
@@ -220,20 +220,20 @@ The F-number has 9 bits, so actual pitch can be off by a few cents. Notes transp
 
 **VOICE MODE** applies to presets and user patches alike. **POLY** (default) plays up to nine notes. **MONO** plays one: a new note cuts the previous one including its release tail, and releasing it does not return to an older note that is still held. The mode can be automated and is saved with the project and presets.
 
-Right-click the tone name to rename a user patch. The disk button loads and saves presets and changes the editor size. This is a separate plug-in from the older VST2413P / VST2413S: projects using those are not migrated, and the same settings can sound slightly different because VST2413 uses the chip's standard block assignment.
+Right-click the tone name to rename a user patch. The disk button loads and saves presets and changes the editor size (1x / 2x) and language (EN / JA). The language is remembered per Windows user (registry `HKEY_CURRENT_USER\Software\VST2413`), not in the project; until you choose one, it follows the Windows display language. This is a separate plug-in from the older VST2413P / VST2413S: projects using those are not migrated, and the same settings can sound slightly different because VST2413 uses the chip's standard block assignment.
 
 ### 4. User patch parameters
 
 Displayed values are generally YM2413 register values, not normalized 0.0-to-1.0 values. Values can also be typed into the text fields.
 
-#### Common patch parameters
+#### MODULATOR-only parameters
 
 | Parameter | Range | Effect |
 | --- | ---: | --- |
 | Total Level (TL) | 0–63 | MODULATOR level. `0` gives the strongest modulation; `63` gives the weakest. Lower values are brighter and more complex, while higher values approach a rounder sine-like sound. |
 | Feedback (FB) | 0–7 | MODULATOR self-feedback. Higher values add harmonics and roughness. |
 
-Although TL appears in the common section, the register controls MODULATOR Total Level. It is not the plug-in output volume.
+TL and FB exist only for the MODULATOR. TL is not the plug-in output volume.
 
 #### MODULATOR / CARRIER parameters
 
@@ -245,7 +245,7 @@ Although TL appears in the common section, the register controls MODULATOR Total
 | Decay (DR) | 0–15 | Rate from the attack peak toward SL. Higher values decay faster. |
 | Sustain Level (SL) | 0–15 | Attenuation after decay. `0` is loudest and `15` is quietest. |
 | Release (RR) | 0–15 | Rate after note-off. Higher values release faster. |
-| Key Rate Scaling (KSR) | OFF / ON | Makes envelope rate depend on keyboard range. Use it for faster high notes. |
+| Key Rate Scaling (KSR) | 0 / 1 | Makes envelope rate depend on keyboard range. Use it for faster high notes. |
 | Key Level Scaling (KSL) | 0–3 | Attenuates higher notes; larger values give a stronger effect. |
 | Tremolo (AM) | OFF / ON | Enables amplitude movement from the chip LFO. |
 | Vibrato (VIB) | OFF / ON | Enables pitch movement from the chip LFO. |
@@ -259,10 +259,10 @@ These values provide an audible starting point for exploring the controls. They 
 
 | Section | Settings |
 | --- | --- |
-| COMMON | TL `32`, FB `2` |
+| MODULATOR only | TL `32`, FB `2` |
 | MODULATOR | EG `1`, MUL `1`, AR `15`, DR `4`, SL `8`, RR `5` |
 | CARRIER | EG `1`, MUL `1`, AR `15`, DR `4`, SL `4`, RR `5` |
-| DETAIL | KSR OFF, KSL `0`, AM OFF, VIB OFF, DISTORTION OFF |
+| DETAIL | KSR `0`, KSL `0`, tremolo, vibrato, and distortion OFF |
 
 Then work in this order:
 

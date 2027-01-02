@@ -43,7 +43,7 @@ smtg_add_vst3plugin(vst2413
     ${VST3_SDK_ROOT}/public.sdk/source/common/memorystream.cpp
     ${VST3_SDK_ROOT}/public.sdk/source/main/dllmain.cpp
     ${VST3_SDK_ROOT}/public.sdk/source/vst/vstsinglecomponenteffect.cpp)
-target_link_libraries(vst2413 PRIVATE sdk comdlg32 gdi32 shell32 ole32 user32)
+target_link_libraries(vst2413 PRIVATE sdk advapi32 comdlg32 gdi32 shell32 ole32 user32)
 set_target_properties(vst2413 PROPERTIES OUTPUT_NAME "VST2413")
 
 # Rhythm instrument

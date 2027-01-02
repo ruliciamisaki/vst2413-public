@@ -10,11 +10,27 @@ using namespace Opll;
 namespace {
 const uint32_t BG = 0x000040, FG = 0xffffff, CY = 0x00ffff, GR = 0x00ff00, YE = 0xffff00, DK = 0, LN = 0x00aaaa,
 	BT = 0x3c3c82, DIM = 0x8080a0, OFF = 0x505078, SEL = 0x2050c0;	// OFF: 内蔵音色の間、触れない部分
-const int CW = 44, SY = 26, SH = 44;	// 欄の幅、欄の上端からスライダーまで、スライダーの長さ
-const int kCommonY = 188, kOpY[2] = {290, 370}, kTuneY = 472, kModeX = 544;
+// パラメータ表。1行に「名前、Mの欄とスライダー、Cの欄とスライダー」を並べる
+const int CW = 48, kOpX[2] = {212, 424}, kSlide = 120, kHeadY = 168, kRowY = 188, kRowH = 22;
+struct Row { int m, c, indent; const wchar_t *en, *ja; };	// c が負の行は M だけ
+const Row kRows[] = {
+	{kTL, -1, 0, L"TOTAL LEVEL(TL)", L"トータルレベル"},
+	{kFB, -1, 0, L"FEEDBACK(FB)", L"フィードバック"},
+	{kEG0, kEG1, 0, L"EG-TYPE", L"エンベロープタイプ"},
+	{kMUL0, kMUL1, 0, L"MULTIPLE LEVEL(MUL)", L"マルチプルレベル"},
+	{kAR0, kAR1, 24, L"ATTACK RATE(AR)", L"アタック"},
+	{kDR0, kDR1, 24, L"DECAY RATE(DR)", L"ディケイ"},
+	{kSL0, kSL1, 24, L"SUSTAIN LEVEL(SL)", L"サスティン"},
+	{kRR0, kRR1, 24, L"RELEASE RATE(RR)", L"リリース"},
+	{kKSR0, kKSR1, 24, L"KEY RATE SCALING(KSR)", L"キーレイトスケーリング"},
+	{kKSL0, kKSL1, 24, L"KEY LEVEL SCALING(KSL)", L"キーレベルスケール"},
+	{kAM0, kAM1, 0, L"AMP-MOD(TREMOLO)", L"トレモロ"},
+	{kVIB0, kVIB1, 0, L"VIBRATO", L"ビブラート"},
+	{kDIST0, kDIST1, 0, L"DISTORTION", L"ディストーション"}};
+const int kNumRows = sizeof kRows / sizeof kRows[0], kChecks = 10;	// kChecks 行目からはチェック欄
+// 下段。TUNING の3項目は横に並べ、その下に発音モードを置く
+const int kTuneX[3] = {72, 260, 448}, kTuneY = 502, kModeY = 532, kModeX[2] = {112, 176};
 const int kRename = -1;
-const wchar_t *const kHead[7] = {L"EG", L"MUL", L"AR", L"DR", L"SL", L"RR", L"KSL"};
-int colX(int i) { return 112 + i * 52; }
 bool in(int x, int y, int rx, int ry, int rw, int rh = 20) { return x >= rx && x < rx + rw && y >= ry && y < ry + rh; }
 
 const Glyph *glyph(wchar_t c)
@@ -30,22 +46,17 @@ std::wstring at(int p) { return L"@" + std::to_wstring(p); }
 
 Ui::Ui(UiModel &model) : m(model), px(W * H)
 {
-	auto cell = [&](int id, int x, int y, int w) { cells.push_back({id, x, y, w, Engine::min(id), Engine::max(id), 1}); };
-	cell(kTL, colX(0), kCommonY, CW);
-	cell(kFB, colX(3), kCommonY, CW);
-	for (int r = 0; r < 2; r++) {
-		int o = r * (kEG1 - kEG0), y = kOpY[r];
-		const int ids[7] = {kEG0, kMUL0, kAR0, kDR0, kSL0, kRR0, kKSL0};
-		for (int i = 0; i < 7; i++) cell(ids[i] + o, colX(i), y, CW);
-		checks.push_back({kKSR0 + o, 496, y, L"KSR"});
-		checks.push_back({kAM0 + o, 496, y + 18, L"AM"});
-		checks.push_back({kVIB0 + o, 496, y + 36, L"VIB"});
-		checks.push_back({kDIST0 + o, 496, y + 54, L"DISTORTION"});
-	}
-	cell(kPitch, colX(0), kTuneY, CW);
+	for (int op = 0; op < 2; op++)
+		for (int i = 0; i < kNumRows; i++) {
+			const int id = op ? kRows[i].c : kRows[i].m, x = kOpX[op], y = kRowY + i * kRowH;
+			if (id < 0) continue;
+			if (i >= kChecks) checks.push_back({id, x, y});
+			else cells.push_back({id, x, y, CW, x + CW + 12, kSlide, Engine::min(id), Engine::max(id), 1});
+		}
+	cells.push_back({kPitch, kTuneX[0], kTuneY, CW, kTuneX[0] + 60, 112, Engine::min(kPitch), Engine::max(kPitch), 1});
 	// TRANSPOSE は範囲がとても広いので、スライダーは±2オクターブを半音刻みで動かす。細かい値は数値欄とホイールで
-	cells.push_back({kTranspose, colX(3), kTuneY, 64, -2400, 2400, 100});
-	cell(kBendRange, colX(6), kTuneY, CW);
+	cells.push_back({kTranspose, kTuneX[1], kTuneY, 60, kTuneX[1] + 72, 104, -2400, 2400, 100});
+	cells.push_back({kBendRange, kTuneX[2], kTuneY, CW, kTuneX[2] + 60, 112, Engine::min(kBendRange), Engine::max(kBendRange), 1});
 }
 
 int Ui::textWidth(const std::wstring &s)
@@ -63,7 +74,7 @@ const Ui::Cell *Ui::cellAt(int x, int y, bool *slider) const
 	for (const Cell &c : cells) {
 		if (!enabled(c.id)) continue;
 		if (in(x, y, c.x, c.y, c.w)) { if (slider) *slider = false; return &c; }
-		if (in(x, y, c.x, c.y + 20, c.w, SY - 20 + SH + 4)) { if (slider) *slider = true; return &c; }
+		if (in(x, y, c.sx - 6, c.y, c.sw + 13)) { if (slider) *slider = true; return &c; }
 	}
 	return nullptr;
 }
@@ -77,11 +88,11 @@ void Ui::setOnce(int id, int v)
 	m.endEdit(id);
 }
 void Ui::nudge(int id, int d) { setOnce(id, m.get(id) + d); }
-void Ui::slide(const Cell &c, int y)
+void Ui::slide(const Cell &c, int x)
 {
 	if (!enabled(c.id)) return;
-	int s = (c.hi - c.lo) / c.step, up = std::max(0, std::min(SH, c.y + SY + SH - y));
-	int v = c.lo + (up * s * 2 + SH) / (SH * 2) * c.step;
+	int s = (c.hi - c.lo) / c.step, d = std::max(0, std::min(c.sw, x - c.sx));
+	int v = c.lo + (d * s * 2 + c.sw) / (c.sw * 2) * c.step;
 	if (v != m.get(c.id)) m.edit(c.id, v);
 }
 void Ui::startEdit(int id) { editId = id; buf = std::to_wstring(m.get(id)); fresh = true; dirty = true; editProg = m.program(); }
@@ -115,7 +126,8 @@ void Ui::openPopup(Pop k)
 	Popup p;
 	p.kind = k;
 	if (k == Pop::File) {
-		p.items = {L"プリセットの読み込み", L"プリセットを保存", L"インターフェイスサイズ変更"};
+		p.items = {tr(L"Load Preset", L"プリセットの読み込み"), tr(L"Save Preset", L"プリセットを保存"),
+			tr(L"Interface Size", L"インターフェイスサイズ変更"), tr(L"Language (言語)", L"言語切り替え (Language)")};
 		p.cols = 1; p.iw = kFileW; p.ih = kFileH; p.x = W - 8 - kFileW; p.y = 62;
 	} else {
 		for (int i = 0; i < Engine::kNumPrograms; i++) {
@@ -127,7 +139,7 @@ void Ui::openPopup(Pop k)
 		if (k == Pop::Number) { p.cols = 8; p.iw = 44; p.x = 272; p.y = 30; }
 		else {
 			p.cols = 4; p.iw = 158; p.x = 0; p.y = 62;
-			if (user()) { p.items.push_back(L"音色名を変更..."); p.values.push_back(kRename); }
+			if (user()) { p.items.push_back(tr(L"Rename...", L"音色名を変更...")); p.values.push_back(kRename); }
 		}
 	}
 	p.rows = (int(p.items.size()) + p.cols - 1) / p.cols;
@@ -150,10 +162,11 @@ void Ui::choose(int i, int x)
 	if (i < 0) return;
 	if (p.kind != Pop::File) {
 		if (p.values[i] == kRename) startRename(); else m.selectProgram(p.values[i]);
-	} else if (i == 2) {
-		// 右端の「1x 2x」はそれぞれ押せる。それ以外の所では切り替える
-		int rx = x - p.x - (kFileW - 44);
-		m.menu(rx >= 20 ? Menu::Scale2 : rx >= 0 ? Menu::Scale1 : m.scale() == 2 ? Menu::Scale1 : Menu::Scale2);
+	} else if (i >= 2) {
+		// 右端の「1x 2x」「EN JA」はそれぞれ押せる。それ以外の所では切り替える
+		const int rx = x - p.x - (kFileW - 44);
+		const bool second = rx >= 20 || (rx < 0 && !(i == 2 ? m.scale() == 2 : m.japanese()));
+		m.menu(i == 2 ? (second ? Menu::Scale2 : Menu::Scale1) : second ? Menu::Japanese : Menu::English);
 	} else m.menu(i == 0 ? Menu::LoadPreset : Menu::SavePreset);
 }
 
@@ -168,14 +181,14 @@ void Ui::mouseDown(int x, int y, int mods, bool right)
 	bool slider;
 	if (const Cell *c = cellAt(x, y, &slider)) {
 		if (!slider) { startEdit(c->id); return; }
-		if (mods & Shift) { nudge(c->id, y < c->y + SY + SH / 2 ? 1 : -1); return; }
+		if (mods & Shift) { nudge(c->id, x > c->sx + c->sw / 2 ? 1 : -1); return; }
 		drag = c;
 		m.beginEdit(c->id);
-		slide(*c, y);
+		slide(*c, x);
 		return;
 	}
-	for (const Check &c : checks) if (in(x, y, c.x, c.y, 100, 18)) { setOnce(c.id, !m.get(c.id)); return; }
-	for (int i = 0; i < 2; i++) if (in(x, y, kModeX, kTuneY + i * 20, 64, 18)) { setOnce(kMono, i); return; }
+	for (const Check &c : checks) if (in(x, y, c.x, c.y, CW)) { setOnce(c.id, !m.get(c.id)); return; }
+	for (int i = 0; i < 2; i++) if (in(x, y, kModeX[i], kModeY, 56)) { setOnce(kMono, i); return; }
 	if (in(x, y, 380, 8, 64)) openPopup(Pop::Number);
 	else if (in(x, y, 492, 8, 60)) m.copy();
 	else if (in(x, y, 560, 8, 64)) { if (user() && m.canPaste()) m.paste(); }
@@ -191,7 +204,7 @@ void Ui::mouseMove(int x, int y, int)
 	if (popup.kind != Pop::None) {
 		int h = popupHit(x, y);
 		if (h != popup.hover) { popup.hover = h; dirty = true; }
-	} else if (drag) slide(*drag, y);
+	} else if (drag) slide(*drag, x);
 }
 void Ui::mouseUp() { if (drag) { m.endEdit(drag->id); drag = nullptr; } }
 bool Ui::wheel(int x, int y, int dir)
@@ -328,10 +341,10 @@ void Ui::drawPopup()
 		else if (p.kind != Pop::File && p.values[i] == m.program()) rect(x, y, p.iw, p.ih, 0xa8c8f0);
 		uint32_t c = hot ? FG : DK;
 		text(x + 4, y + 2, p.items[i], c, p.iw - 6);
-		if (p.kind == Pop::File && i == 2) {
+		if (p.kind == Pop::File && i >= 2) {
 			int sx = p.x + kFileW - 44;
-			text(sx, y + 2, L"1x 2x", c);
-			rect(sx + (m.scale() == 2 ? 24 : 0), y + 18, 16, 1, c);
+			text(sx, y + 2, i == 2 ? L"1x 2x" : L"EN JA", c);
+			rect(sx + ((i == 2 ? m.scale() == 2 : m.japanese()) ? 24 : 0), y + 18, 16, 1, c);
 		}
 	}
 }
@@ -345,10 +358,11 @@ void Ui::drawCell(const Cell &c)
 	if (ed && fresh) rect(tx - 1, c.y + 2, w + 2, 16, SEL);
 	text(tx, c.y + 2, t, ed && !fresh ? DK : on ? FG : OFF);
 	if (ed && !fresh) rect(tx + w, c.y + 2, 1, 16, DK);
-	int x = c.x + c.w / 2, y = c.y + SY, v = std::max(c.lo, std::min(c.hi, m.get(c.id))), s = c.hi - c.lo;
-	for (int i = 0; i < 5; i++) rect(x - 9, y + i * SH / 4, 5, 1, on ? LN : OFF);
-	rect(x, y, 1, SH + 1, on ? FG : OFF);
-	frame(x - 7, y + SH - ((v - c.lo) * SH * 2 + s) / (s * 2) - 3, 15, 7, on ? CY : OFF, on ? DK : BG);
+	// 左が最小、右が最大
+	int y = c.y + 10, v = std::max(c.lo, std::min(c.hi, m.get(c.id))), s = c.hi - c.lo;
+	for (int i = 0; i < 5; i++) rect(c.sx + i * c.sw / 4, y - 4, 1, 9, on ? LN : OFF);
+	rect(c.sx, y, c.sw + 1, 1, on ? FG : OFF);
+	frame(c.sx + ((v - c.lo) * c.sw * 2 + s) / (s * 2) - 3, y - 7, 7, 15, on ? CY : OFF, on ? DK : BG);
 }
 
 void Ui::draw()
@@ -377,33 +391,26 @@ void Ui::draw()
 	button(560, 40, 24, L"", FG); tri(572, 50, 2, FG);
 	button(596, 40, 28, L"", FG);
 	frame(603, 43, 14, 14, CY, FG); rect(606, 43, 8, 5, DK); rect(605, 50, 10, 7, FG);
-	text(256, 74, on ? L"ユーザー音色" : L"内蔵音色", YE);
-	if (!on) text(256, 94, L"TUNING / VOICE MODE のみ有効", DIM);
+	text(256, 74, on ? tr(L"USER TONE", L"ユーザー音色") : tr(L"PRESET TONE", L"内蔵音色"), YE);
+	if (!on) text(256, 94, tr(L"Only TUNING / VOICE MODE are active", L"TUNING / 発音モードのみ有効"), DIM);
 	text(568, 134, L"VST2413", CY);
 
 	rect(8, 162, 624, 1, LN);
-	text(8, kCommonY + 2, L"COMMON", title);
-	center(colX(0) - 42, 168, CW + 84, L"TOTAL LEVEL (TL)", head);
-	center(colX(3) - 30, 168, CW + 60, L"FEEDBACK (FB)", head);
+	text(kOpX[0], kHeadY, L"MODULATOR(M)", title);
+	text(kOpX[1], kHeadY, L"CARRIER(C)", title);
+	for (int i = 0; i < kNumRows; i++) text(8 + kRows[i].indent, kRowY + i * kRowH + 2, tr(kRows[i].en, kRows[i].ja), head);
+	auto box = [&](int x, int y, bool set, bool live) { frame(x, y + 4, 12, 12, set ? (live ? GR : OFF) : live ? DK : BG, live ? FG : OFF); };
+	for (const Check &c : checks) box(c.x + (CW - 12) / 2, c.y, m.get(c.id) != 0, on);
 
-	rect(8, 265, 624, 1, on ? LN : OFF);
-	for (int i = 0; i < 7; i++) center(colX(i), 271, CW, kHead[i], head);
-	text(8, kOpY[0] + 2, L"MODULATOR", title); text(8, kOpY[0] + 20, L"(M)", title);
-	text(8, kOpY[1] + 2, L"CARRIER", title); text(8, kOpY[1] + 20, L"(C)", title);
-	for (const Check &c : checks) {
-		frame(c.x, c.y + 3, 11, 11, m.get(c.id) ? (on ? GR : OFF) : on ? DK : BG, on ? FG : OFF);
-		text(c.x + 16, c.y, c.label, on ? FG : OFF);
-	}
-
-	rect(8, 447, 624, 1, LN);
+	rect(8, 478, 624, 1, LN);
 	text(8, kTuneY + 2, L"TUNING", YE);
-	center(colX(0) - 18, 453, CW + 36, L"PITCH (Hz)", CY);
-	center(colX(3) - 32, 453, 128, L"TRANSPOSE (cent)", CY);
-	center(colX(6) - 46, 453, CW + 92, L"PITCH WHEEL RANGE", CY);
-	text(kModeX, 453, L"VOICE MODE", CY);
+	text(kTuneX[0], kTuneY - 18, tr(L"PITCH (Hz)", L"ピッチ(Hz)"), CY);
+	text(kTuneX[1], kTuneY - 18, tr(L"TRANSPOSE (cent)", L"トランスポーズ(cent)"), CY);
+	text(kTuneX[2], kTuneY - 18, tr(L"PITCH WHEEL RANGE", L"ピッチホイールレンジ"), CY);
+	text(8, kModeY + 2, tr(L"VOICE MODE", L"発音モード"), YE);
 	for (int i = 0; i < 2; i++) {
-		frame(kModeX, kTuneY + i * 20 + 3, 11, 11, m.get(kMono) == i ? GR : DK, FG);
-		text(kModeX + 16, kTuneY + i * 20, i ? L"MONO" : L"POLY", FG);
+		box(kModeX[i], kModeY, m.get(kMono) == i, true);
+		text(kModeX[i] + 17, kModeY + 2, i ? L"MONO" : L"POLY", FG);
 	}
 
 	for (const Cell &c : cells) drawCell(c);
@@ -414,7 +421,7 @@ std::vector<int> Ui::snapshot()
 {
 	std::vector<int> s;
 	for (int i = 0; i < kNumParams; i++) s.push_back(m.get(i));
-	s.push_back(m.program()); s.push_back(m.canPaste()); s.push_back(m.scale());
+	s.push_back(m.program()); s.push_back(m.canPaste()); s.push_back(m.scale()); s.push_back(m.japanese());
 	for (wchar_t c : m.name(m.program())) s.push_back(c);
 	return s;
 }
