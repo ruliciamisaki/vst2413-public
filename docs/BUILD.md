@@ -8,11 +8,11 @@ VST3 SDK はリポジトリに含めず、ビルド時に取得します。固�
 
 必要なもの:
 
-- Visual Studio 2022 または Build Tools の「Desktop development with C++」
-- CMake 3.25 以上
+- Visual Studio 2022 以降、または Build Tools の「Desktop development with C++」
+- CMake 3.25 以上（Visual Studio 2026 では 4.2 以上）
 - Git（`-BootstrapSdk` を使う場合）
 
-**Developer PowerShell for VS 2022** から、SDK の取得・CMake 構成・Release ビルドを一度に行えます。
+Visual Studio の **Developer PowerShell** から、SDK の取得・CMake 構成・Release ビルドを一度に行えます。
 
 ```powershell
 .\scripts\build-windows.ps1 -BootstrapSdk
@@ -24,13 +24,13 @@ SDK を別の場所へ置く場合:
 .\scripts\build-windows.ps1 -SdkRoot D:\SDK\vst3sdk
 ```
 
-生成物は `build\VST3\Release\vst2413.vst3` です。フォルダー単位で扱ってください。配布用の ZIP を作るには:
+生成物は `build\VST3\Release\` の `vst2413.vst3` と `vst2413r.vst3` です。フォルダー単位で扱ってください。両方入りの配布用 ZIP は、次で `dist\` に作れます。版の番号は `CMakeLists.txt` から取ります。
 
 ```powershell
-.\scripts\package-release.ps1 -Version 2.1.0
+.\scripts\package-release.ps1
 ```
 
-`source/FontData.cpp` は RetroDotGothicN98 から作った生成物です。作り直す時だけ、Pillow を入れた Python で `tools/make_font.py` を使います。
+`source/FontData.cpp` は RetroDotGothicN98 から作った生成物です。作り直す時だけ、Pillow を入れた Python で `tools/make_font.py` を使います。`source/rhythm/RhythmFont.h` も同じフォントの ASCII の字形です。
 
 ## English
 
@@ -40,11 +40,11 @@ The VST3 SDK is not committed to this repository; it is fetched at build time. T
 
 Requirements:
 
-- Visual Studio 2022 or Build Tools with “Desktop development with C++”
-- CMake 3.25 or newer
+- Visual Studio 2022 or newer, or Build Tools, with “Desktop development with C++”
+- CMake 3.25 or newer (4.2 or newer for Visual Studio 2026)
 - Git (when using `-BootstrapSdk`)
 
-From **Developer PowerShell for VS 2022**, fetch the SDK, configure CMake, and build Release in one step:
+From the **Developer PowerShell** of Visual Studio, fetch the SDK, configure CMake, and build Release in one step:
 
 ```powershell
 .\scripts\build-windows.ps1 -BootstrapSdk
@@ -56,10 +56,10 @@ To use an SDK in another location:
 .\scripts\build-windows.ps1 -SdkRoot D:\SDK\vst3sdk
 ```
 
-The result is `build\VST3\Release\vst2413.vst3`. Treat it as a complete folder. To create a release ZIP:
+The results are `vst2413.vst3` and `vst2413r.vst3` in `build\VST3\Release\`. Treat each as a complete folder. To create a release ZIP with both in `dist\`, named after the version in `CMakeLists.txt`:
 
 ```powershell
-.\scripts\package-release.ps1 -Version 2.1.0
+.\scripts\package-release.ps1
 ```
 
 `source/FontData.cpp` is generated from RetroDotGothicN98. To regenerate it, use `tools/make_font.py` with Python and Pillow.

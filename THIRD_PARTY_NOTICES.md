@@ -10,7 +10,7 @@
 | RetroDotGothicN98（DotGothic16 の改変版） | The DotGothic16 Project Authors | SIL OFL 1.1。著作権表示と許諾文を残す。字形データも同じライセンスのまま扱う。 |
 | VST3 SDK 3.8.1 | Steinberg Media Technologies GmbH | MIT。著作権表示と許諾文をコピーまたは主要部分へ残す。 |
 
-VST2413 の画面は自前で描いており、VSTGUI（とその依存の Expat、miniz、RapidJSON）はビルドにも配布物にも含みません。
+VST2413 と VST2413R の画面は自前で描いており、VSTGUI（とその依存の Expat、miniz、RapidJSON）はビルドにも配布物にも含みません。
 
 VST / VST Compatible ロゴは Steinberg の商標です。SDK の `doc/artwork/VST_Compatible_Logo_Steinberg_with_TM.png` を無改変で `docs/assets/` へ収録し、README とインストール文書、配布 ZIP に表示します。ロゴ利用は権利者による承認・保証を意味しません。
 
@@ -64,7 +64,8 @@ Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fon
 
 RetroDotGothicN98 is a modified version of DotGothic16 1.100. It is not an official
 release of, nor endorsed by, the DotGothic16 project. source/FontData.cpp
-contains 16-pixel glyphs extracted from it and remains under this license.
+and source/rhythm/RhythmFont.h contain 16-pixel glyphs extracted from it and
+remain under this license.
 
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------

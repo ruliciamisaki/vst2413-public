@@ -11,6 +11,11 @@
 #include <commdlg.h>
 #include <shlobj.h>
 #include <algorithm>
+#include <atomic>
+
+#define WIDEN2(s) L##s
+#define WIDEN(s) WIDEN2(s)
+static const wchar_t kVersion[] = WIDEN(VST2413_VERSION);
 
 extern void *moduleHandle;
 
@@ -45,6 +50,25 @@ static std::wstring presetDir()
 	if (!s.empty()) SHCreateDirectoryExW(nullptr, s.c_str(), nullptr);
 	return s;
 }
+
+// ---------------------------------------------------------------- 言語
+// 曲ではなく使う人の好みなので、曲やプリセットには入れず、Windows のユーザー設定に覚えておく
+static const wchar_t kRegKey[] = L"Software\\VST2413", kRegLang[] = L"Language";
+static bool savedJapanese()
+{
+	wchar_t v[8] = L"";
+	DWORD n = sizeof v;
+	if (RegGetValueW(HKEY_CURRENT_USER, kRegKey, kRegLang, RRF_RT_REG_SZ, nullptr, v, &n) == ERROR_SUCCESS) return !wcscmp(v, L"ja");
+	return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_JAPANESE;	// 選ばれるまでは Windows の表示言語に従う
+}
+static std::atomic<bool> &japaneseFlag() { static std::atomic<bool> f{savedJapanese()}; return f; }	// 開いている全画面で共有する
+static void setJapanese(bool on)
+{
+	japaneseFlag() = on;
+	const wchar_t *v = on ? L"ja" : L"en";
+	RegSetKeyValueW(HKEY_CURRENT_USER, kRegKey, kRegLang, REG_SZ, v, 3 * sizeof(wchar_t));
+}
+static const wchar_t *tr(const wchar_t *en, const wchar_t *ja) { return japaneseFlag() ? ja : en; }
 
 // ---------------------------------------------------------------- 窓
 class View : public EditorView, public UiModel {
@@ -117,6 +141,7 @@ public:
 	void paste() override { if (eng().paste()) changed(); }
 	bool canPaste() override { return Engine::canPaste(); }
 	int scale() override { return eng().scale; }
+	bool japanese() override { return japaneseFlag(); }
 	void menu(Menu m) override { PostMessageW(hwnd, WM_APP, WPARAM(m), 0); }	// マウス処理の外で窓を開く
 
 private:
@@ -163,21 +188,23 @@ private:
 	}
 	void doMenu(Menu m)
 	{
-		static const wchar_t filter[] = L"VST3プリセット (*.vstpreset)\0*.vstpreset\0";
+		const wchar_t *filter = tr(L"VST3 Preset (*.vstpreset)\0*.vstpreset\0", L"VST3プリセット (*.vstpreset)\0*.vstpreset\0");
 		std::wstring p;
 		switch (m) {
 		case Menu::LoadPreset:
-			if ((p = dialog(false, L"プリセットの読み込み", filter, L"vstpreset", presetDir())).empty()) return;
-			if (!plug->loadPreset(readFile(p))) { info(L"VST2413のプリセットとして読み込めませんでした。", MB_ICONWARNING); return; }
+			if ((p = dialog(false, tr(L"Load Preset", L"プリセットの読み込み"), filter, L"vstpreset", presetDir())).empty()) return;
+			if (!plug->loadPreset(readFile(p))) { info(tr(L"This file could not be loaded as a VST2413 preset.", L"VST2413のプリセットとして読み込めませんでした。"), MB_ICONWARNING); return; }
 			plug->setDirty(true);
 			break;
 		case Menu::SavePreset:
-			if ((p = dialog(true, L"プリセットを保存", filter, L"vstpreset", presetDir(), safe(name(program())))).empty()) return;
-			if (!writeFile(p, plug->makePreset())) info(L"保存できませんでした。", MB_ICONWARNING);
+			if ((p = dialog(true, tr(L"Save Preset", L"プリセットを保存"), filter, L"vstpreset", presetDir(), safe(name(program())))).empty()) return;
+			if (!writeFile(p, plug->makePreset())) info(tr(L"The preset could not be saved.", L"保存できませんでした。"), MB_ICONWARNING);
 			break;
 		case Menu::Scale1: case Menu::Scale2: resize(m == Menu::Scale2 ? 2 : 1); break;
+		case Menu::English: case Menu::Japanese: setJapanese(m == Menu::Japanese); break;
 		case Menu::About:
-			info(L"VST2413 2.0.0 (VST3)\n\nYM2413 (OPLL) 音源\n原作 vst2413: keijiro\nemu2413: Mitsutaka Okazaki\nフォント: RetroDotGothicN98 (SIL OFL 1.1)");
+			info(std::wstring(L"VST2413 ") + kVersion + tr(L" (VST3)\n\nYM2413 (OPLL) instrument\nOriginal vst2413: keijiro\nemu2413: Mitsutaka Okazaki\nFont: RetroDotGothicN98 (SIL OFL 1.1)",
+				L" (VST3)\n\nYM2413 (OPLL) 音源\n原作 vst2413: keijiro\nemu2413: Mitsutaka Okazaki\nフォント: RetroDotGothicN98 (SIL OFL 1.1)"));
 			break;
 		}
 	}
@@ -187,7 +214,7 @@ private:
 		if (s == old || !plugFrame) return;
 		eng().scale = s;
 		ViewRect r(0, 0, Ui::W * s, Ui::H * s);
-		if (plugFrame->resizeView(this, &r) != kResultTrue) { eng().scale = old; info(L"このホストでは、画面の大きさを変えられませんでした。", MB_ICONWARNING); return; }
+		if (plugFrame->resizeView(this, &r) != kResultTrue) { eng().scale = old; info(tr(L"This host did not allow the interface size to change.", L"このホストでは、画面の大きさを変えられませんでした。"), MB_ICONWARNING); return; }
 		if (rect.getWidth() != r.getWidth()) onSize(&r);
 		plug->setDirty(true);
 	}

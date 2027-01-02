@@ -60,7 +60,8 @@ Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fon
 
 RetroDotGothicN98 is a modified version of DotGothic16 1.100. It is not an official
 release of, nor endorsed by, the DotGothic16 project. source/FontData.cpp
-contains 16-pixel glyphs extracted from it and remains under this license.
+and source/rhythm/RhythmFont.h contain 16-pixel glyphs extracted from it and
+remain under this license.
 
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------

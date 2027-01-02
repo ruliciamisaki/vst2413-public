@@ -282,5 +282,5 @@ IPlugView *PLUGIN_API Plugin::createView(FIDString name)
 
 BEGIN_FACTORY_DEF("VST2413 VST3 Port", "https://github.com/ruliciamisaki/vst2413-public", "")
 	DEF_CLASS2(INLINE_UID_FROM_FUID(Opll::kClassId), PClassInfo::kManyInstances, kVstAudioEffectClass,
-		"VST2413", 0, Steinberg::Vst::PlugType::kInstrumentSynth, "2.1.0", kVstVersionString, Opll::Plugin::create)
+		"VST2413", 0, Steinberg::Vst::PlugType::kInstrumentSynth, VST2413_VERSION, kVstVersionString, Opll::Plugin::create)
 END_FACTORY

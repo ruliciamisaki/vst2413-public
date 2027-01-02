@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-enum class Menu { LoadPreset, SavePreset, Scale1, Scale2, About };
+enum class Menu { LoadPreset, SavePreset, Scale1, Scale2, English, Japanese, About };
 
 // 画面から見た音源
 struct UiModel {
@@ -22,12 +22,13 @@ struct UiModel {
 	virtual void paste() = 0;
 	virtual bool canPaste() = 0;
 	virtual int scale() = 0;
+	virtual bool japanese() = 0;		// 表示の言語。偽なら英語
 	virtual void menu(Menu m) = 0;
 };
 
 class Ui {
 public:
-	static constexpr int W = 640, H = 552;
+	static constexpr int W = 640, H = 560;
 	enum Mod { Shift = 1 };
 	enum Key { Enter = 13, Esc = 27, Back = 8, Tab = 9, Del = 127, Up = 0x100, Down };
 
@@ -44,8 +45,8 @@ public:
 	static int textWidth(const std::wstring &s);
 
 private:
-	struct Cell { int id, x, y, w, lo, hi, step; };	// 数値欄。スライダーは真下で、lo～hi を step 刻みで動く
-	struct Check { int id, x, y; const wchar_t *label; };
+	struct Cell { int id, x, y, w, sx, sw, lo, hi, step; };	// 数値欄。スライダーは右隣(sx から長さ sw)で、lo～hi を step 刻みで動く
+	struct Check { int id, x, y; };		// 欄と同じ幅で押せる
 	enum class Pop { None, Number, Tone, File };
 	struct Popup {
 		Pop kind = Pop::None;
@@ -60,7 +61,7 @@ private:
 	int popupHit(int x, int y) const;
 	void choose(int i, int x);
 	const Cell *cellAt(int x, int y, bool *slider) const;
-	void slide(const Cell &c, int y);
+	void slide(const Cell &c, int x);
 	void nudge(int id, int d);
 	void setOnce(int id, int v);
 	void startEdit(int id);
@@ -79,6 +80,7 @@ private:
 	void tri(int x, int y, int dir, uint32_t c);
 	void diagram();
 	void drawCell(const Cell &c);
+	const wchar_t *tr(const wchar_t *en, const wchar_t *ja) { return m.japanese() ? ja : en; }
 	void drawPopup();
 	std::vector<int> snapshot();
 
